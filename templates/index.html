@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="AstroWeb checks website links for phishing, fake login pages and suspicious domains.">
+    <meta name="color-scheme" content="dark">
+    <meta name="theme-color" content="#0b0b0d">
+    <title>AstroWeb | Phishing &amp; Website Threat Scanner</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 4 7v8c0 7.5 5.1 13.6 12 15 6.9-1.4 12-7.5 12-15V7z' fill='%23e10600'/%3E%3Cpath d='M16 9l2.2 4.5 5 .7-3.6 3.5.9 5L16 20.3l-4.5 2.4.9-5-3.6-3.5 5-.7z' fill='%230b0b0d'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="{{ url_for('static', filename='js/script.js') }}" defer></script>
+</head>
+<body>
+
+    <!-- Keyboard users can jump straight to the scanner -->
+    <a class="skip-link" href="#scanner">Skip to scanner</a>
+
+    <!-- Top navigation -->
+    <header class="site-header">
+        <div class="container header-inner">
+            <a class="brand" href="{{ url_for('home') }}" aria-label="AstroWeb home">
+                <svg class="brand-logo" viewBox="0 0 32 32" aria-hidden="true">
+                    <path d="M16 2 4 7v8c0 7.5 5.1 13.6 12 15 6.9-1.4 12-7.5 12-15V7z" fill="currentColor"/>
+                    <path class="brand-logo-star" d="M16 9l2.2 4.5 5 .7-3.6 3.5.9 5L16 20.3l-4.5 2.4.9-5-3.6-3.5 5-.7z"/>
+                </svg>
+                <span class="brand-text">
+                    <span class="brand-name">ASTRO<span class="accent">WEB</span></span>
+                    <span class="brand-tagline">Advanced Website Security System</span>
+                </span>
+            </a>
+
+            <nav class="main-nav" aria-label="Main">
+                <ul>
+                    <li><a href="#scanner">Scanner</a></li>
+                    <li><a href="#how-it-works">How it works</a></li>
+                    <li><a href="#stats">Statistics</a></li>
+                    <li><a href="{{ url_for('history') }}">History</a></li>
+                </ul>
+            </nav>
+
+            <span class="status-pill" title="Scanner engine status">
+                <span class="status-dot" aria-hidden="true"></span>
+                Engine online
+            </span>
+        </div>
+    </header>
+
+    <main id="main">
+
+        <!-- Hero -->
+        <section class="hero" aria-labelledby="heroTitle">
+            <div class="container hero-inner">
+                <p class="eyebrow">Phishing detection &middot; Threat analysis</p>
+                <h1 id="heroTitle" class="hero-title">
+                    Spot fake websites <span class="accent">before</span> they spot you.
+                </h1>
+                <p class="hero-lead">
+                    Paste any link. AstroWeb inspects the address, compares it with real brands,
+                    safely opens the page and gives you a clear verdict in seconds.
+                </p>
+
+                <ul class="trust-list" aria-label="Security guarantees">
+                    <li class="trust-item">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+                        Never runs page scripts
+                    </li>
+                    <li class="trust-item">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+                        Private networks blocked
+                    </li>
+                    <li class="trust-item">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                        Results in seconds
+                    </li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- Scanner -->
+        <section id="scanner" class="scanner" aria-labelledby="scanTitle">
+            <div class="container">
+                <div class="scanner-card">
+                    <div class="scanner-head">
+                        <h2 id="scanTitle" class="section-title">Scan a website</h2>
+                        <p class="section-sub">Enter a full link or just a domain name, for example <code>example.com</code>.</p>
+                    </div>
+
+                    <form id="scanForm" action="{{ url_for('scan') }}" method="post" novalidate>
+
+                        <!-- CSRF security token: proves the scan request came from this page -->
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                        <div class="scan-row">
+                            <div class="input-wrap">
+                                <svg class="input-icon" viewBox="0 0 24 24" aria-hidden="true">
+                                    <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/>
+                                    <path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z" fill="none" stroke="currentColor" stroke-width="2"/>
+                                </svg>
+                                <label for="websiteUrl" class="sr-only">Website URL</label>
+                                <input
+                                    type="url"
+                                    id="websiteUrl"
+                                    name="url"
+                                    value="{{ url or '' }}"
+                                    placeholder="https://example.com"
+                                    maxlength="2048"
+                                    inputmode="url"
+                                    autocomplete="off"
+                                    spellcheck="false"
+                                    aria-describedby="scanHint"
+                                    required
+                                >
+                                <button type="button" id="clearInput" aria-label="Clear input" hidden>&times;</button>
+                            </div>
+
+                            <!-- Plain text only: script.js swaps this text for "Scanning..." -->
+                            <button type="submit" id="scanBtn" class="btn-primary">SCAN WEBSITE</button>
+                        </div>
+
+                        <p id="scanHint" class="scan-hint">
+                            The link is never opened in your browser. AstroWeb fetches it on the server with strict safety limits.
+                        </p>
+                    </form>
+
+                    <div class="examples">
+                        <span class="examples-label">Try an example:</span>
+                        <button type="button" class="chip chip-safe" data-url="https://www.wikipedia.org">Safe site</button>
+                        <button type="button" class="chip chip-danger" data-url="http://paypa1-secure-login.xyz/verify">Fake PayPal</button>
+                        <button type="button" class="chip chip-danger" data-url="https://esewa.com.np@192.168.4.20/login">Hidden IP trick</button>
+                    </div>
+                </div>
+
+                <!-- Scan result: the colour class (result-safe, result-dangerous, ...) sits on #result itself -->
+                {% if error %}
+                    <div id="result" class="result-error" role="alert" aria-live="polite">{{ error }}</div>
+                {% elif result %}
+                    <div id="result" class="result-{{ result.status }}" role="status" aria-live="polite">
+
+                        <!-- Verdict header: icon, status, score gauge -->
+                        <div class="verdict">
+                            <div class="verdict-icon" aria-hidden="true">
+                                {% if result.status == "dangerous" %}
+                                    <svg viewBox="0 0 24 24"><path d="M12 3 2 21h20z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v5M12 18h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                                {% elif result.status == "suspicious" %}
+                                    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v6M12 16.5h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                                {% else %}
+                                    <svg viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z" fill="none" stroke="currentColor" stroke-width="2"/><path d="m8.5 12 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                {% endif %}
+                            </div>
+
+                            <div class="verdict-text">
+                                <p class="verdict-label">Verdict</p>
+                                <h3 class="verdict-status">{{ result.status | upper }}</h3>
+                                <p class="verdict-summary">{{ result.summary }}</p>
+                                <p class="verdict-url">Scanned: <code>{{ url }}</code></p>
+                            </div>
+
+                            <div class="verdict-score">
+                                <span class="score-number">{{ result.risk_score }}</span>
+                                <span class="score-max">/100</span>
+                                <span class="score-label">Risk score</span>
+                            </div>
+                        </div>
+
+                        <!-- Native gauge: turns red automatically above the "dangerous" line -->
+                        <meter class="risk-meter" min="0" max="100" low="20" high="50" optimum="0"
+                               value="{{ result.risk_score }}" aria-label="Risk score {{ result.risk_score }} out of 100">
+                            {{ result.risk_score }}/100
+                        </meter>
+                        <div class="risk-scale" aria-hidden="true">
+                            <span>Safe</span><span>Suspicious</span><span>Dangerous</span>
+                        </div>
+
+                        {% if result.escalations %}
+                            <div class="escalation">
+                                <p class="escalation-title">Score raised because:</p>
+                                <ul>
+                                    {% for reason in result.escalations %}<li>{{ reason }}</li>{% endfor %}
+                                </ul>
+                            </div>
+                        {% endif %}
+
+                        <!-- Where the risk comes from -->
+                        {% set breakdown = result.breakdown or {} %}
+                        {% if breakdown %}
+                            <div class="breakdown" aria-label="Risk breakdown">
+                                {% for key, label in [("url", "Link structure"), ("brand", "Brand imitation"), ("content", "Page content")] %}
+                                    <div class="breakdown-item">
+                                        <span class="breakdown-label">{{ label }}</span>
+                                        <meter class="breakdown-meter" min="0" max="100" low="20" high="50" optimum="0"
+                                               value="{{ breakdown.get(key, 0) }}">{{ breakdown.get(key, 0) }}%</meter>
+                                        <span class="breakdown-value">{{ breakdown.get(key, 0) }}%</span>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+
+                        <h4 class="findings-title">Key findings</h4>
+                        <ul class="findings">
+                            {% for finding in result.findings %}
+                                <li class="finding sev-{{ finding.severity }}">
+                                    <span class="sev-tag">{{ finding.severity | upper }}</span>
+                                    <span class="finding-text">{{ finding.message }}</span>
+                                </li>
+                            {% else %}
+                                <li class="finding sev-info">
+                                    <span class="sev-tag">OK</span>
+                                    <span class="finding-text">No common phishing patterns found.</span>
+                                </li>
+                            {% endfor %}
+                        </ul>
+
+                        {% if result.sources_used %}
+                            <p class="sources">
+                                Checks used:
+                                {% for source in result.sources_used %}<span class="source-tag">{{ source }}</span>{% endfor %}
+                            </p>
+                        {% endif %}
+
+                        <!-- Detailed breakdown: one card per check. Click a card title to open it. -->
+                        <div class="analysis-grid">
+
+                            <!-- 1. URL structure -->
+                            {% if url_analysis %}
+                            <details class="analysis-card">
+                                <summary>
+                                    <span class="card-title">URL Structure</span>
+                                    <span class="badge badge-{{ url_analysis.status }}">{{ url_analysis.status | upper }}</span>
+                                </summary>
+                                <p class="muted">Score {{ url_analysis.risk_score }}/100 &middot; Domain: {{ url_analysis.domain or "-" }}</p>
+                                <ul>
+                                    {% for f in url_analysis.findings if f.points %}
+                                        <li class="sev-{{ f.severity }}">{{ f.message }}</li>
+                                    {% else %}
+                                        <li>No problems in the link itself.</li>
+                                    {% endfor %}
+                                </ul>
+                            </details>
+                            {% endif %}
+
+                            <!-- 2. Official brand domain check -->
+                            {% if domain_analysis %}
+                            {% set domain_colour = {"MATCH": "safe", "POSSIBLE_IMPERSONATION": "dangerous", "LOOKALIKE": "dangerous"} %}
+                            <details class="analysis-card">
+                                <summary>
+                                    <span class="card-title">Brand Domain</span>
+                                    <span class="badge badge-{{ domain_colour.get(domain_analysis.status, 'invalid') }}">
+                                        {{ domain_analysis.status | replace("_", " ") }}
+                                    </span>
+                                </summary>
+                                <p>{{ domain_analysis.message }}</p>
+                                {% if domain_analysis.brand_match and domain_analysis.status != "MATCH" %}
+                                    <p class="muted">Real {{ domain_analysis.brand_match }} site: {{ domain_analysis.official_domains | join(", ") }}</p>
+                                {% endif %}
+                            </details>
+                            {% endif %}
+
+                            <!-- 3. Look-alike / typosquatting check -->
+                            {% if similarity_analysis %}
+                            {% set sim_colour = {"official": "safe", "lookalike": "dangerous"} %}
+                            <details class="analysis-card">
+                                <summary>
+                                    <span class="card-title">Look-alike Check</span>
+                                    <span class="badge badge-{{ sim_colour.get(similarity_analysis.status, 'invalid') }}">
+                                        {{ similarity_analysis.status | replace("_", " ") | upper }}
+                                    </span>
+                                </summary>
+                                {% if similarity_analysis.status == "lookalike" %}
+                                    <p>Imitates <strong>{{ similarity_analysis.possible_brand }}</strong>
+                                       ({{ similarity_analysis.similarity }}% similar)</p>
+                                    <p class="muted">Trick used: {{ similarity_analysis.technique }}</p>
+                                    <p class="muted">Real site: {{ similarity_analysis.official_domains | join(", ") }}</p>
+                                {% elif similarity_analysis.status == "official" %}
+                                    <p>This is the official {{ similarity_analysis.possible_brand }} website.</p>
+                                {% else %}
+                                    <p>The domain does not resemble any known brand.</p>
+                                {% endif %}
+                            </details>
+                            {% endif %}
+
+                            <!-- 4. Page content (only when the page could be downloaded) -->
+                            <details class="analysis-card">
+                                {% if content_analysis %}
+                                    <summary>
+                                        <span class="card-title">Page Content</span>
+                                        <span class="badge badge-{{ content_analysis.status }}">{{ content_analysis.status | upper }}</span>
+                                    </summary>
+                                    <p class="muted">Title: {{ content_analysis.title or "(none)" }}</p>
+                                    <ul class="stat-chips">
+                                        <li>{{ content_analysis.stats.forms or 0 }} forms</li>
+                                        <li>{{ content_analysis.stats.password_fields or 0 }} password fields</li>
+                                        <li>{{ content_analysis.stats.links or 0 }} links</li>
+                                        <li>{{ content_analysis.stats.iframes or 0 }} iframes</li>
+                                    </ul>
+                                    <ul>
+                                        {% for f in content_analysis.findings if f.points %}
+                                            <li class="sev-{{ f.severity }}">{{ f.message }}</li>
+                                        {% else %}
+                                            <li>No phishing signs found on the page.</li>
+                                        {% endfor %}
+                                    </ul>
+                                {% else %}
+                                    <summary>
+                                        <span class="card-title">Page Content</span>
+                                        <span class="badge badge-invalid">NOT CHECKED</span>
+                                    </summary>
+                                    <p>{{ (page_fetch_result.error if page_fetch_result else None) or "The page could not be analysed." }}</p>
+                                    <p class="muted">The verdict is based on the link and brand checks only.</p>
+                                {% endif %}
+                            </details>
+
+                            <!-- 5. Download details (never shows the downloaded HTML itself) -->
+                            {% if page_fetch_result %}
+                            <details class="analysis-card">
+                                <summary>
+                                    <span class="card-title">Website Fetch</span>
+                                    <span class="badge badge-{{ 'safe' if page_fetch_result.ok else 'invalid' }}">
+                                        {{ "OK" if page_fetch_result.ok else "FAILED" }}
+                                    </span>
+                                </summary>
+                                {% if page_fetch_result.status_code %}
+                                    <p class="muted">HTTP status: {{ page_fetch_result.status_code }}</p>
+                                {% endif %}
+                                {% if page_fetch_result.redirects %}
+                                    <p>Redirected {{ page_fetch_result.redirects | length }} time{{ "s" if page_fetch_result.redirects | length != 1 }}:</p>
+                                    <ol class="redirect-chain">
+                                        {% for hop in page_fetch_result.redirects %}<li>{{ hop }}</li>{% endfor %}
+                                        <li><strong>{{ page_fetch_result.final_url }}</strong></li>
+                                    </ol>
+                                {% else %}
+                                    <p class="muted">No redirects.</p>
+                                {% endif %}
+                            </details>
+                            {% endif %}
+
+                        </div>
+                    </div>
+                {% else %}
+                    <div id="result" aria-live="polite"></div>
+                {% endif %}
+            </div>
+        </section>
+
+        <!-- Statistics: counts come from the database, so they stay correct after a reload -->
+        <section id="stats" class="statistics" aria-labelledby="statsTitle">
+            <div class="container">
+                <h2 id="statsTitle" class="section-title">Threat statistics</h2>
+
+                <div class="stats-grid">
+                    <div class="card stat-card stat-total">
+                        <svg class="stat-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                        <h3>Total Scans</h3>
+                        <p class="stat-value" data-stat="total">{{ stats.total or 0 }}</p>
+                    </div>
+
+                    <div class="card stat-card stat-safe">
+                        <svg class="stat-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z" fill="none" stroke="currentColor" stroke-width="2"/><path d="m8.5 12 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                        <h3>Safe Websites</h3>
+                        <p class="stat-value" data-stat="safe">{{ stats.safe or 0 }}</p>
+                    </div>
+
+                    <div class="card stat-card stat-suspicious">
+                        <svg class="stat-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v6M12 16.5h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                        <h3>Suspicious Websites</h3>
+                        <p class="stat-value" data-stat="suspicious">{{ stats.suspicious or 0 }}</p>
+                    </div>
+
+                    <div class="card stat-card stat-dangerous">
+                        <svg class="stat-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v5M12 18h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                        <h3>Dangerous Websites</h3>
+                        <p class="stat-value" data-stat="dangerous">{{ stats.dangerous or 0 }}</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Recent scans -->
+        <section class="history" aria-labelledby="historyTitle">
+            <div class="container">
+                <div class="history-head">
+                    <h2 id="historyTitle" class="section-title">Recent scans</h2>
+                    <a class="btn-link" href="{{ url_for('history') }}">View full history &rarr;</a>
+                </div>
+
+                <!-- Shown as plain text, never as links: scanned URLs may be phishing sites.
+                     "Scan again" only copies the address into the scanner box (script.js). -->
+                <ul id="historyList">
+                    {% for scan in history %}
+                        <li class="history-item history-{{ scan.status }}" title="{{ scan.url }}">
+                            <span class="history-time">{{ scan.scanned_at[11:16] }} UTC</span>
+                            <span class="history-domain">{{ scan.domain or (scan.url | truncate(40, true, "...")) }}</span>
+                            <span class="badge badge-{{ scan.status }}">{{ scan.status | upper }} &middot; {{ scan.risk_score }}</span>
+                            <button type="button" class="btn-ghost" data-url="{{ scan.url }}"
+                                    aria-label="Scan {{ scan.domain or 'this link' }} again">Scan again</button>
+                        </li>
+                    {% else %}
+                        <li class="history-empty">No scans yet. Try one of the examples above.</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </section>
+
+        <!-- How it works -->
+        <section id="how-it-works" class="how" aria-labelledby="howTitle">
+            <div class="container">
+                <h2 id="howTitle" class="section-title">How AstroWeb decides</h2>
+                <p class="section-sub">Four independent checks. One clear verdict.</p>
+
+                <ol class="steps">
+                    <li class="step">
+                        <span class="step-number" aria-hidden="true">01</span>
+                        <h3>Link structure</h3>
+                        <p>Hidden IP addresses, the <code>@</code> trick, risky domain endings and suspicious keywords.</p>
+                    </li>
+                    <li class="step">
+                        <span class="step-number" aria-hidden="true">02</span>
+                        <h3>Brand check</h3>
+                        <p>Compares the domain with real brands to catch look-alikes such as <code>paypa1.com</code>.</p>
+                    </li>
+                    <li class="step">
+                        <span class="step-number" aria-hidden="true">03</span>
+                        <h3>Safe page fetch</h3>
+                        <p>Downloads the page with strict limits and looks for fake logins, stolen logos and scare wording.</p>
+                    </li>
+                    <li class="step">
+                        <span class="step-number" aria-hidden="true">04</span>
+                        <h3>Final verdict</h3>
+                        <p>Combines every signal into one score from 0 to 100: safe, suspicious or dangerous.</p>
+                    </li>
+                </ol>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container footer-inner">
+            <p class="footer-brand">ASTRO<span class="accent">WEB</span></p>
+            <p class="footer-note">A scanner can miss new attacks. When in doubt, type the official address yourself.</p>
+            <nav class="footer-nav" aria-label="Footer">
+                <a href="#scanner">Scanner</a>
+                <a href="{{ url_for('history') }}">History</a>
+                <a href="{{ url_for('health') }}">System status</a>
+            </nav>
+            <p class="footer-copy">AstroWeb &copy; {{ year }} | Cybersecurity Detection System</p>
+        </div>
+    </footer>
+
+</body>
+</html>

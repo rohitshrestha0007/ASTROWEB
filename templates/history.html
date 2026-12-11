@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Every website scanned with AstroWeb, with its risk score and findings.">
+    <meta name="color-scheme" content="dark">
+    <meta name="theme-color" content="#0b0b0d">
+    <meta name="robots" content="noindex">
+    <title>Scan History{% if status %} ({{ status | capitalize }}){% endif %} | AstroWeb</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 4 7v8c0 7.5 5.1 13.6 12 15 6.9-1.4 12-7.5 12-15V7z' fill='%23e10600'/%3E%3Cpath d='M16 9l2.2 4.5 5 .7-3.6 3.5.9 5L16 20.3l-4.5 2.4.9-5-3.6-3.5 5-.7z' fill='%230b0b0d'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+    <!-- Keyboard users can jump straight to the table -->
+    <a class="skip-link" href="#history-results">Skip to scan history</a>
+
+    <!-- Top navigation (same as the dashboard) -->
+    <header class="site-header">
+        <div class="container header-inner">
+            <a class="brand" href="{{ url_for('home') }}" aria-label="AstroWeb home">
+                <svg class="brand-logo" viewBox="0 0 32 32" aria-hidden="true">
+                    <path d="M16 2 4 7v8c0 7.5 5.1 13.6 12 15 6.9-1.4 12-7.5 12-15V7z" fill="currentColor"/>
+                    <path class="brand-logo-star" d="M16 9l2.2 4.5 5 .7-3.6 3.5.9 5L16 20.3l-4.5 2.4.9-5-3.6-3.5 5-.7z"/>
+                </svg>
+                <span class="brand-text">
+                    <span class="brand-name">ASTRO<span class="accent">WEB</span></span>
+                    <span class="brand-tagline">Advanced Website Security System</span>
+                </span>
+            </a>
+
+            <nav class="main-nav" aria-label="Main">
+                <ul>
+                    <li><a href="{{ url_for('home') }}#scanner">Scanner</a></li>
+                    <li><a href="{{ url_for('home') }}#how-it-works">How it works</a></li>
+                    <li><a href="{{ url_for('home') }}#stats">Statistics</a></li>
+                    <li><a href="{{ url_for('history') }}" class="active" aria-current="page">History</a></li>
+                </ul>
+            </nav>
+
+            <span class="status-pill" title="Scanner engine status">
+                <span class="status-dot" aria-hidden="true"></span>
+                Engine online
+            </span>
+        </div>
+    </header>
+
+    <main id="main" class="history-page">
+
+        <!-- Page header -->
+        <section class="page-hero" aria-labelledby="historyTitle">
+            <div class="container">
+                <nav class="breadcrumb" aria-label="Breadcrumb">
+                    <a href="{{ url_for('home') }}">Dashboard</a>
+                    <span aria-hidden="true">/</span>
+                    <span aria-current="page">History</span>
+                </nav>
+                <p class="eyebrow">Threat log</p>
+                <h1 id="historyTitle" class="hero-title">
+                    Scan <span class="accent">History</span>
+                </h1>
+                <p class="hero-lead">
+                    Every website scanned with AstroWeb, newest first.
+                    Links are shown as plain text so a dangerous site can never be opened by mistake.
+                </p>
+            </div>
+        </section>
+
+        <section id="history-results" class="history-results" aria-label="Scan history">
+            <div class="container">
+
+                <!-- Filter by status: each tab also shows how many scans it has -->
+                <nav class="filters" aria-label="Filter scans by status">
+                    <a href="{{ url_for('history') }}"
+                       class="filter-link filter-all{% if not status %} active{% endif %}"
+                       {% if not status %}aria-current="page"{% endif %}>
+                        <span class="filter-dot" aria-hidden="true"></span>
+                        All <span class="filter-count">{{ stats.total or 0 }}</span>
+                    </a>
+                    {% for name in ["safe", "suspicious", "dangerous"] %}
+                    <a href="{{ url_for('history', status=name) }}"
+                       class="filter-link filter-{{ name }}{% if status == name %} active{% endif %}"
+                       {% if status == name %}aria-current="page"{% endif %}>
+                        <span class="filter-dot" aria-hidden="true"></span>
+                        {{ name | capitalize }} <span class="filter-count">{{ stats[name] or 0 }}</span>
+                    </a>
+                    {% endfor %}
+                </nav>
+
+                {% if error %}
+                    <p class="result-error history-error" role="alert">{{ error }}</p>
+                {% endif %}
+
+                {% if scans %}
+                <div class="table-wrap">
+                    <table class="scan-table">
+                        <caption class="sr-only">AstroWeb scan history{% if status %}, {{ status }} only{% endif %}, page {{ page }}</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">ID</th>
+                                <th scope="col">Website</th>
+                                <th scope="col">Risk</th>
+                                <th scope="col">Status</th>
+                                <th scope="col">Date</th>
+                                <th scope="col">Findings</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for scan in scans %}
+                            <!-- data-label lets the CSS turn each row into a card on small screens -->
+                            <tr class="scan-row row-{{ scan.status }}">
+                                <td class="muted id-cell" data-label="ID">#{{ scan.id }}</td>
+
+                                <!-- Shown as plain text, never as a link: these URLs may be phishing sites -->
+                                <td class="site-cell" data-label="Website">
+                                    <span class="site-domain">{{ scan.domain or "-" }}</span>
+                                    <span class="url-cell" title="{{ scan.url }}">{{ scan.url | truncate(60, true, "...") }}</span>
+                                </td>
+
+                                <td class="risk-cell" data-label="Risk">
+                                    <span class="score score-{{ scan.status }}">{{ scan.risk_score }}</span><span class="score-max">/100</span>
+                                    <meter class="row-meter" min="0" max="100" low="20" high="50" optimum="0"
+                                           value="{{ scan.risk_score }}" aria-hidden="true"></meter>
+                                </td>
+
+                                <td data-label="Status">
+                                    <span class="badge badge-{{ scan.status }}">{{ scan.status | upper }}</span>
+                                </td>
+
+                                <td data-label="Date">
+                                    <time datetime="{{ scan.scanned_at }}">
+                                        <span class="date-day">{{ scan.scanned_at[:10] }}</span>
+                                        <span class="date-time">{{ scan.scanned_at[11:16] }} UTC</span>
+                                    </time>
+                                </td>
+
+                                <td data-label="Findings">
+                                    {% if scan.findings or scan.summary %}
+                                    <details class="findings-details">
+                                        <summary>
+                                            {% set count = scan.findings | length %}
+                                            {{ count }} issue{{ "s" if count != 1 }}
+                                        </summary>
+                                        {% if scan.summary %}
+                                            <p class="scan-summary">{{ scan.summary }}</p>
+                                        {% endif %}
+                                        <ul class="findings-list">
+                                            {% for finding in scan.findings %}
+                                                {% if finding is mapping %}
+                                                    <li class="sev-{{ finding.severity or 'medium' }}">{{ finding.message }}</li>
+                                                {% else %}
+                                                    <li>{{ finding }}</li>
+                                                {% endif %}
+                                            {% endfor %}
+                                        </ul>
+                                    </details>
+                                    {% else %}
+                                        <span class="muted">None</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                {% elif not error %}
+                <div class="empty-state">
+                    <svg class="empty-icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z" fill="none" stroke="currentColor" stroke-width="2"/>
+                        <path d="M9 12h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                    {% if page > 1 %}
+                        <h2 class="empty-title">Nothing on this page</h2>
+                        <p>There are no scans on page {{ page }}.</p>
+                        <a class="btn-primary" href="{{ url_for('history', status=status or None) }}">Go to the first page</a>
+                    {% elif status %}
+                        <h2 class="empty-title">No {{ status }} websites yet</h2>
+                        <p>Nothing has been marked {{ status }} so far.</p>
+                        <a class="btn-primary" href="{{ url_for('history') }}">Show all scans</a>
+                    {% else %}
+                        <h2 class="empty-title">No scans yet</h2>
+                        <p>Your scan history will appear here.</p>
+                        <a class="btn-primary" href="{{ url_for('home') }}#scanner">Scan your first website</a>
+                    {% endif %}
+                </div>
+                {% endif %}
+
+                <!-- Page links: "Newer" goes back toward page 1 -->
+                {% if has_prev or has_next %}
+                <nav class="pagination" aria-label="Scan history pages">
+                    {% if has_prev %}
+                        <a class="page-link" href="{{ url_for('history', page=page - 1, status=status or None) }}" rel="prev">&larr; Newer</a>
+                    {% else %}
+                        <span class="page-link disabled" aria-hidden="true">&larr; Newer</span>
+                    {% endif %}
+                    <span class="page-current">Page {{ page }}</span>
+                    {% if has_next %}
+                        <a class="page-link" href="{{ url_for('history', page=page + 1, status=status or None) }}" rel="next">Older &rarr;</a>
+                    {% else %}
+                        <span class="page-link disabled" aria-hidden="true">Older &rarr;</span>
+                    {% endif %}
+                </nav>
+                {% endif %}
+
+                <p class="history-actions">
+                    <a class="btn-link" href="{{ url_for('home') }}">&larr; Back to Dashboard</a>
+                    <a class="btn-primary" href="{{ url_for('home') }}#scanner">Scan a new website</a>
+                </p>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container footer-inner">
+            <p class="footer-brand">ASTRO<span class="accent">WEB</span></p>
+            <p class="footer-note">A scanner can miss new attacks. When in doubt, type the official address yourself.</p>
+            <nav class="footer-nav" aria-label="Footer">
+                <a href="{{ url_for('home') }}#scanner">Scanner</a>
+                <a href="{{ url_for('history') }}">History</a>
+                <a href="{{ url_for('health') }}">System status</a>
+            </nav>
+            <p class="footer-copy">AstroWeb &copy; {{ year }} | Cybersecurity Detection System</p>
+        </div>
+    </footer>
+
+</body>
+</html>

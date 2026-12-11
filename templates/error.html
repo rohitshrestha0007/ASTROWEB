@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="dark">
+    <meta name="theme-color" content="#0b0b0d">
+    <meta name="robots" content="noindex">
+    <title>{{ code }} {{ title }} | AstroWeb</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 4 7v8c0 7.5 5.1 13.6 12 15 6.9-1.4 12-7.5 12-15V7z' fill='%23e10600'/%3E%3Cpath d='M16 9l2.2 4.5 5 .7-3.6 3.5.9 5L16 20.3l-4.5 2.4.9-5-3.6-3.5 5-.7z' fill='%230b0b0d'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="error-body">
+
+    <!-- Top navigation (same as the dashboard) -->
+    <header class="site-header">
+        <div class="container header-inner">
+            <a class="brand" href="{{ url_for('home') }}" aria-label="AstroWeb home">
+                <svg class="brand-logo" viewBox="0 0 32 32" aria-hidden="true">
+                    <path d="M16 2 4 7v8c0 7.5 5.1 13.6 12 15 6.9-1.4 12-7.5 12-15V7z" fill="currentColor"/>
+                    <path class="brand-logo-star" d="M16 9l2.2 4.5 5 .7-3.6 3.5.9 5L16 20.3l-4.5 2.4.9-5-3.6-3.5 5-.7z"/>
+                </svg>
+                <span class="brand-text">
+                    <span class="brand-name">ASTRO<span class="accent">WEB</span></span>
+                    <span class="brand-tagline">Advanced Website Security System</span>
+                </span>
+            </a>
+
+            <nav class="main-nav" aria-label="Main">
+                <ul>
+                    <li><a href="{{ url_for('home') }}#scanner">Scanner</a></li>
+                    <li><a href="{{ url_for('history') }}">History</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <main id="main">
+        <section class="error-page" aria-labelledby="errorTitle">
+            <div class="container">
+                <div class="error-card error-{{ 'server' if code >= 500 else 'client' }}">
+
+                    <!-- Icon: broken shield for server errors, search glass for missing pages, warning for the rest -->
+                    <div class="error-icon" aria-hidden="true">
+                        {% if code >= 500 %}
+                            <svg viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z" fill="none" stroke="currentColor" stroke-width="2"/><path d="m13 7-3 5h4l-3 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        {% elif code == 404 %}
+                            <svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m15.5 15.5 5 5M8.5 8.5l4 4M12.5 8.5l-4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                        {% else %}
+                            <svg viewBox="0 0 24 24"><path d="M12 3 2 21h20z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v5M12 18h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                        {% endif %}
+                    </div>
+
+                    <p class="eyebrow">Error {{ code }}</p>
+                    <p class="error-code" aria-hidden="true">{{ code }}</p>
+                    <h1 id="errorTitle" class="error-title">{{ title }}</h1>
+                    <p class="error-message">{{ message }}</p>
+
+                    {% if code == 400 %}
+                        <p class="error-hint">Your session may have expired. Go back to the dashboard and try the scan again.</p>
+                    {% elif code == 404 %}
+                        <p class="error-hint">The page you are looking for does not exist or was moved. Check the address for typos.</p>
+                    {% elif code == 405 %}
+                        <p class="error-hint">This page does not accept that type of request.</p>
+                    {% elif code == 413 %}
+                        <p class="error-hint">The data you sent is too large. Try a shorter link.</p>
+                    {% elif code >= 500 %}
+                        <p class="error-hint">Something broke on our side. Your data is safe. Please try again in a moment.</p>
+                    {% endif %}
+
+                    <div class="error-actions">
+                        <a href="{{ url_for('home') }}" class="btn-primary">Return to Dashboard</a>
+                        <a href="{{ url_for('history') }}" class="btn-link">View scan history</a>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container footer-inner">
+            <p class="footer-brand">ASTRO<span class="accent">WEB</span></p>
+            <p class="footer-copy">AstroWeb &copy; {{ year | default("2026") }} | Cybersecurity Detection System</p>
+        </div>
+    </footer>
+
+</body>
+</html>
